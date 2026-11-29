@@ -1,7 +1,10 @@
+import pytest
 from pathlib import Path
-
 from app.core.container_format import build_container, parse_container
 from app.engines.png_engine import encode_to_png, decode_from_png
+from app.core.container_format import build_container
+
+
 def store_file_as_png(
     source_path: str,
     output_path: str
@@ -70,3 +73,40 @@ def recover_file_from_png(
         recovered_file.write(original_data)   
 
     return output_file
+
+#mal file name test
+@pytest.mark.parametrize(
+    "malicious_filename",
+    [
+         "../important.txt",
+        "../../important.txt",
+        "/tmp/important.txt",
+        "nested/file.txt",
+        "nested\\file.txt",
+        "",
+        ".",
+        "..",
+        "\x00",
+    ],   
+)
+
+def test_recovery_rejects_unsafe_filenames(tmp_path, malicious_filename):
+    png_file = tmp_path / "malicious.png"
+    recovered_dir = tmp_path / "recovered"
+    original_data = b"ABIGUS security test"
+
+    #building the container with an unsafe filename
+    metadata = {
+        "filename": malicious_filename,
+        "size": len(original_data),
+        "format": "txt",
+    }
+
+    container = build_container(metadata, original_data)
+
+    #storing the container inside an Valid PNG
+    png_file.write_bytes(encode_to_png(container))
+
+    #Recovery must reject unsafe filename
+    with pytest.raises(ValueError, match="Invalid filename"):
+        recover_file_from_png(str(png_file), str(recovered_dir))
