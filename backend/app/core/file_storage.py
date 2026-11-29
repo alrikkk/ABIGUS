@@ -110,3 +110,29 @@ def test_recovery_rejects_unsafe_filenames(tmp_path, malicious_filename):
     #Recovery must reject unsafe filename
     with pytest.raises(ValueError, match="Invalid filename"):
         recover_file_from_png(str(png_file), str(recovered_dir))
+
+def test_recovery_does_not_overwrite_existing_file(tmp_path):
+    original_file = tmp_path / "sample.pdf"
+    png_file = tmp_path / "sample.png"
+    recovered_dir = tmp_path / "recovered"
+
+    #og data
+    original_data = b"Original ABIGUS file"
+    existing_data = b"Do not overwrite this file"
+
+    original_file.write_bytes(original_data)
+
+    #storing the original file
+    store_file_as_png(str(original_file), str(png_file))
+
+    #creating an existing file with the same recovered filename
+    recovered_dir.mkdir()
+    existing_file = recovered_dir / "sample.pdf"
+    existing_file.write_bytes(existing_data)
+
+    #recovery must refuse to overwrite it
+    with pytest.raises(FileExistsError):
+        recover_file_from_png(str(png_file), str(recovered_dir))
+
+    #verifying the existing file remained unchanged
+    assert existing_file.read_bytes() == existing_data
