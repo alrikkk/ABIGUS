@@ -49,10 +49,24 @@ def recover_file_from_png(
     # Create the output directory if needed
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Reconstruct the original filename
-    output_file = output_dir / metadata["filename"]
+    #validate the filename stored in the container
+    filename = metadata.get("filename")
 
-    # Write the original file bytes
-    output_file.write_bytes(original_data)
+    if (
+        not isinstance(filename, str)
+        or not filename
+        or filename in {".", ".."}
+        or "/" in filename
+        or "\\" in filename
+        or "\x00" in filename
+    ):
+        raise ValueError("Invalid filename in container metadata")
+
+    #Reeconstructing the original filename
+    output_file = output_dir / filename
+
+    #preventing accidental overwriting of existing files
+    with output_file.open("xb") as recovered_file:
+        recovered_file.write(original_data)   
 
     return output_file
