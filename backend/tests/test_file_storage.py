@@ -1,4 +1,5 @@
 import pytest
+from pathlib import Path
 from app.core.file_storage import store_file_as_png, recover_file_from_png
 from app.engines.png_engine import encode_to_png, decode_from_png
 
@@ -33,6 +34,28 @@ def test_file_storage_round_trip(tmp_path, original_data):
 
     #verifying byte-for-byte recovery
     assert recovered_file.read_bytes() == original_data
+    assert recovered_file.name == "sample.pdf"
+
+def test_real_pdf_round_trip(tmp_path):
+    #locating the real PDF fixture
+    fixture_path = Path(__file__).parent / "fixtures" / "sample.pdf"
+
+    #Reading the original PDF bytes
+    original_data = fixture_path.read_bytes()
+    png_file = tmp_path / "sample.png"
+    recovered_dir = tmp_path / "recovered"
+
+    #Storing the PDF inside a PNG carrier
+    store_file_as_png(str(fixture_path), str(png_file))
+
+    #Recoving the PDF
+    recovered_file = recover_file_from_png(str(png_file), str(recovered_dir))
+
+    #verifying byte-for-byte recovery
+    assert recovered_file.read_bytes() == original_data
+
+    #Verify that the recovered file is still idendtifiable as a PDF
+    assert recovered_file.read_bytes().startswith(b"%PDF-")
     assert recovered_file.name == "sample.pdf"
 
 def test_corrupted_container_is_rejected(tmp_path):
