@@ -1,4 +1,6 @@
 import pytest
+import zipfile
+from PIL import Image
 from pathlib import Path
 from app.core.file_storage import store_file_as_png, recover_file_from_png
 from app.engines.png_engine import encode_to_png, decode_from_png
@@ -57,6 +59,41 @@ def test_real_pdf_round_trip(tmp_path):
     #Verify that the recovered file is still idendtifiable as a PDF
     assert recovered_file.read_bytes().startswith(b"%PDF-")
     assert recovered_file.name == "sample.pdf"
+
+
+def test_multiple_real_file_formats_round_trip(tmp_path):
+    # Create a plain-text file
+    text_file = tmp_path / "sample.txt"
+    text_file.write_text("ABIGUS can store different file formats!")
+
+    # Create a genuine JPEG image using Pillow
+    jpeg_file = tmp_path / "sample.jpg"
+    image = Image.new("RGB", (32, 32), color=(255, 0, 0))
+    image.save(jpeg_file, format="JPEG")
+
+    # Create a genuine ZIP archive
+    zip_file = tmp_path / "sample.zip"
+    with zipfile.ZipFile(zip_file, "w") as archive:
+        archive.writestr("hello.txt", "Hello from ABIGUS!")
+
+    # Test each file through the PNG storage pipeline
+    for source_file in [text_file, jpeg_file, zip_file]:
+        original_data = source_file.read_bytes()
+
+        png_file = tmp_path / f"{source_file.stem}.png"
+        recovered_dir = tmp_path / f"recovered_{source_file.stem}"
+
+        store_file_as_png(str(source_file), str(png_file))
+
+        recovered_file = recover_file_from_png(
+            str(png_file),
+            str(recovered_dir)
+        )
+
+        # Verify exact byte-for-byte recovery
+        assert recovered_file.read_bytes() == original_data
+        assert recovered_file.name == source_file.name
+
 
 def test_corrupted_container_is_rejected(tmp_path):
     original_file = tmp_path / "sample.txt"
