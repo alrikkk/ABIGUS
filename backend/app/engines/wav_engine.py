@@ -39,7 +39,7 @@ def decode_from_wav(wav_data: bytes) -> bytes:
         raise ValueError("WAV data cannot be empty")
 
     try:
-        with wave.open(io.Bytes(wav_data), "rb") as wav_file:
+        with wave.open(io.BytesIO(wav_data), "rb") as wav_file:
             channels = wav_file.getnchannels()
             sample_width = wav_file.getsampwidth()
             sample_rate = wav_file.getframerate()
@@ -57,9 +57,23 @@ def decode_from_wav(wav_data: bytes) -> bytes:
             if compression != "NONE":
                 raise ValueError("Unsupported WAV compression")
 
-            raw_data = wav_file.readframes(wav_file.genframes())
+            raw_data = wav_file.readframes(wav_file.getnframes())
 
     except (wave.Error, EOFError) as error:
         raise ValueError("Invalid or currupted WAV file") from error
 
+    #ensuring twe have enough data for the 8-byte length header
+    if len(raw_data) < 8:
+        raise ValueError("WAV data is too small")
+
+    #recovering the original container length
+    container_length = struct.unpack(">Q", raw_data[:8])[0]
+
+    #validating the recovered length
+    if container_length == 0 or container_length > len(raw_data) - 8:
+        raise ValueError("Invalid container length")
+
+    #extracting the og container, excluding the padding
+    container = raw_data[8:8 + container_length]
+    return container
             
