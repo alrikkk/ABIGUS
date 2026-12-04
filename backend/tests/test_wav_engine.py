@@ -1,5 +1,6 @@
 import io
 import wave
+import struct
 
 #helper for cutom WAV
 def create_test_wav(channels=1, sample_width=2, sample_rate=44100):
@@ -15,6 +16,7 @@ def create_test_wav(channels=1, sample_width=2, sample_rate=44100):
 
 import pytest 
 from app.engines.wav_engine import encode_to_wav, decode_from_wav
+from app.core.container_format import build_container, parse_container
 
 def test_wav_round_trip():
     """testting the encoding and decoding of the wav file"""
@@ -90,3 +92,51 @@ def test_decode_rejects_invalid_sample_rate():
 
     with pytest.raises(ValueError, match="Invalid WAV sample rate"):
         decode_from_wav(wav_data)
+
+#test for truncated values
+def test_decode_rejects_truncated_wav():
+    wav_data = encode_to_wav(b"ABIGUS test data")
+    truncated_data = wav_data[:20]
+
+    with pytest.raises(ValueError, match="Invalid or currupted WAV file"):
+        decode_from_wav(truncated_data)
+
+def test_decode_rejects_invalid_container_length():
+    """Claim that the container is 999 bytes long, but provide \n
+    only 4 bytes of actual data."""
+    raw_data = struct.pack(">Q", 999) + b"\x00\x01\x02\x03"
+
+    output = io.BytesIO()
+
+    with wave.open(output, "wb") as wav_file:
+        wav_file.setnchannels(1)
+        wav_file.setsampwidth(2)
+        wav_file.setframerate(44100)
+        wav_file.writeframes(raw_data)
+
+    with pytest.raises(ValueError, match="Invalid container length"):
+        decode_from_wav(output.getvalue())
+
+def test_corrupted_container_inside_wav_is_rejected():
+    original_payload = b"ABIGUS WAV corruption test"
+
+    metadata = {
+        "filename": "test.txt",
+        "size": len(original_payload),
+        "format": "txt"
+    }
+
+    container = build_container(metadata, original_payload)
+
+    #diliberately change the final byte
+    corrupted_container = bytearray(container)
+    corrupted_container[-1] = 0x01
+
+    #storing the corrupted container inside a valid WAV
+    wav_data = encode_to_wav(bytes(corrupted_container))
+
+    #recover it and verify that the checksum catches the damage
+    recovered_container = decode_from_wav(wav_data)
+
+    with pytest.raises(ValueError, match="Checksum Mismatch"):
+        parse_container(recovered_container)
