@@ -112,3 +112,24 @@ def test_container_png_round_trip():
 
     assert recovered_metadata == metadata
     assert recovered_payload == original_payload
+
+
+def test_decode_rejects_empty_bytes():
+    with pytest.raises(ValueError, match="Invalid or currupted PNG"):
+        decode_from_png(b"")
+
+
+def test_decode_rejects_truncated_png():
+    png_data = encode_to_png(b"ABIGUS truncated PNG payload test " * 20)
+    truncated = png_data[: len(png_data) // 2]
+
+    with pytest.raises(ValueError, match="Invalid or currupted PNG"):
+        decode_from_png(truncated)
+
+
+def test_decode_rejects_zero_container_length():
+    raw_data = struct.pack(">Q", 0) + b"\x00\x01\x02\x03"
+    png_data = create_test_png("RGB", (4, 1), raw_data)
+
+    with pytest.raises(ValueError, match="Invalid container length"):
+        decode_from_png(png_data)

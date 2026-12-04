@@ -2,10 +2,9 @@
 have to learn everything one by one and i also have college work to look at , anyways i will try to 
 complete this ASAP, thanks 😊"""
 
-import json
-import struct
 import hashlib
 import json
+import struct
 from pathlib import Path, PureWindowsPath
 
 
@@ -14,7 +13,6 @@ VERSION = 1
 HEADER_FORMAT = ">4sBI"
 HEADER_SIZE = struct.calcsize(HEADER_FORMAT)
 
-print(HEADER_SIZE)
 
 def build_header(metadata_length: int) -> bytes:
     return struct.pack(
@@ -22,12 +20,7 @@ def build_header(metadata_length: int) -> bytes:
         MAGIC,
         VERSION,
         metadata_length
-     )
-
-if __name__ == "__main__":
-    header = build_header(256)
-    print(header)
-    print(len(header))  #to print its length
+    )
 
 
 def encode_metadata(metadata : dict) -> bytes :
@@ -35,6 +28,32 @@ def encode_metadata(metadata : dict) -> bytes :
     encoded_data = json_string.encode("utf-8")
 
     return encoded_data
+
+def _has_control_chars(value: str) -> bool:
+    """Return True if value contains ASCII C0/DEL or C1 control characters."""
+    return any(ord(ch) < 32 or 0x7F <= ord(ch) <= 0x9F for ch in value)
+
+
+def validate_filename(filename: object) -> str:
+    """Validate that filename is a safe basename without paths or control characters."""
+    if not isinstance(filename, str) or not filename.strip():
+        raise ValueError("Invalid filename")
+
+    if _has_control_chars(filename):
+        raise ValueError("Invalid filename: control characters are not allowed")
+
+    if (
+        filename in {".", ".."}
+        or "/" in filename
+        or "\\" in filename
+        or Path(filename).name != filename
+        or PureWindowsPath(filename).drive
+        or PureWindowsPath(filename).name != filename
+    ):
+        raise ValueError("Invalid filename: must not contain a directory path")
+
+    return filename
+
 
 def validate_metadata(metadata: dict) -> None:
     if not isinstance(metadata, dict):
@@ -47,25 +66,26 @@ def validate_metadata(metadata: dict) -> None:
         if field not in metadata:
             raise ValueError(f"Metadata is missing: {field}")
 
-    # Validating filename
-    filename = metadata["filename"]
-    if not isinstance(filename, str) or not filename.strip():
-        raise ValueError("Invalid filename")
-    if (
-        filename in {".", ".."}
-        or Path(filename).name != filename
-        or "\\" in filename
-        or PureWindowsPath(filename).drive
-    ):
-        raise ValueError("Filename must not contain a directory path")
-
+    validate_filename(metadata["filename"])
 
     #validating file size
     if type(metadata["size"]) is not int or metadata["size"] < 0:
         raise ValueError("Invalid metadata file size")
 
+    #validating optional container version in metadata when provided
+    if "version" in metadata:
+        if type(metadata["version"]) is not int or metadata["version"] != VERSION:
+            raise ValueError("Unsupported ABIGUS Version")
+
     #validating file format
-    if not isinstance(metadata["format"], str) or not metadata["format"].strip():
+    file_format = metadata["format"]
+    if (
+        not isinstance(file_format, str)
+        or not file_format.strip()
+        or _has_control_chars(file_format)
+        or "/" in file_format
+        or "\\" in file_format
+    ):
         raise ValueError("invalid file format")
 
 
@@ -143,6 +163,11 @@ def parse_container(container: bytes) -> tuple:
     return metadata, payload
 
 if __name__ == "__main__":
+    print(HEADER_SIZE)
+    demo_header = build_header(256)
+    print(demo_header)
+    print(len(demo_header))  #to print its length
+
     test_payload = b"%PDF-1.7 example PDF content"
     sample_metadata = {
         "filename" : "secret.pdf",

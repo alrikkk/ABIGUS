@@ -311,3 +311,146 @@ def test_parser_rejects_malformed_json_metadata():
 
     with pytest.raises(ValueError, match="Invalid container metadata"):
         parse_container(container)
+
+
+@pytest.mark.parametrize(
+    "unsafe_filename",
+    [
+        "bad\x00.txt",
+        "\x00",
+        "bad\n.txt",
+        "bad\r.txt",
+        "bad\t.txt",
+        "bad\x7f.txt",
+        "bad\x85.txt",
+    ],
+)
+def test_build_and_parse_reject_control_chars_in_filename(unsafe_filename):
+    payload = b"test"
+    metadata = {
+        "filename": unsafe_filename,
+        "size": len(payload),
+        "format": "txt",
+    }
+
+    with pytest.raises(ValueError, match="Invalid filename"):
+        build_container(metadata, payload)
+
+    metadata_bytes = json.dumps(metadata).encode("utf-8")
+    header = struct.pack(">4sBI", b"ABIG", 1, len(metadata_bytes))
+    container_data = header + metadata_bytes + payload
+    checksum = hashlib.sha256(container_data).digest()
+
+    with pytest.raises(ValueError, match="Invalid filename"):
+        parse_container(container_data + checksum)
+
+
+@pytest.mark.parametrize(
+    "unsafe_format",
+    [
+        "   ",
+        "pd\x00f",
+        "pd\nf",
+        "pd\rf",
+        "dir/pdf",
+        "dir\\pdf",
+    ],
+)
+def test_build_and_parse_reject_unsafe_format(unsafe_format):
+    payload = b"test"
+    metadata = {
+        "filename": "test.pdf",
+        "size": len(payload),
+        "format": unsafe_format,
+    }
+
+    with pytest.raises(ValueError, match="invalid file format"):
+        build_container(metadata, payload)
+
+    metadata_bytes = json.dumps(metadata).encode("utf-8")
+    header = struct.pack(">4sBI", b"ABIG", 1, len(metadata_bytes))
+    container_data = header + metadata_bytes + payload
+    checksum = hashlib.sha256(container_data).digest()
+
+    with pytest.raises(ValueError, match="invalid file format"):
+        parse_container(container_data + checksum)
+
+
+def test_parser_rejects_unsupported_header_version():
+    payload = b"test"
+    metadata_bytes = json.dumps(
+        {"filename": "test.txt", "size": len(payload), "format": "txt"}
+    ).encode("utf-8")
+    header = struct.pack(">4sBI", b"ABIG", 99, len(metadata_bytes))
+    container_data = header + metadata_bytes + payload
+    checksum = hashlib.sha256(container_data).digest()
+
+    with pytest.raises(ValueError, match="Unsupported ABIGUS Version"):
+        parse_container(container_data + checksum)
+
+
+def test_build_and_parse_reject_unsupported_metadata_version():
+    payload = b"test"
+    metadata = {
+        "filename": "test.txt",
+        "size": len(payload),
+        "format": "txt",
+        "version": 99,
+    }
+
+    with pytest.raises(ValueError, match="Unsupported ABIGUS Version"):
+        build_container(metadata, payload)
+
+    metadata_bytes = json.dumps(metadata).encode("utf-8")
+    header = struct.pack(">4sBI", b"ABIG", 1, len(metadata_bytes))
+    container_data = header + metadata_bytes + payload
+    checksum = hashlib.sha256(container_data).digest()
+
+    with pytest.raises(ValueError, match="Unsupported ABIGUS Version"):
+        parse_container(container_data + checksum)
+
+
+def test_parser_rejects_invalid_metadata_length():
+    payload = b"test"
+    metadata_bytes = json.dumps(
+        {"filename": "test.txt", "size": len(payload), "format": "txt"}
+    ).encode("utf-8")
+    header = struct.pack(">4sBI", b"ABIG", 1, len(metadata_bytes) + 500)
+    container_data = header + metadata_bytes + payload
+    checksum = hashlib.sha256(container_data).digest()
+
+    with pytest.raises(ValueError, match="Metadata extends beyond container data"):
+        parse_container(container_data + checksum)
+
+
+def test_build_and_parse_reject_incorrect_payload_size():
+    payload = b"test"
+    metadata = {"filename": "test.txt", "size": len(payload) + 5, "format": "txt"}
+
+    with pytest.raises(ValueError, match="Payload size does not match metadata"):
+        build_container(metadata, payload)
+
+    metadata_bytes = json.dumps(metadata).encode("utf-8")
+    header = struct.pack(">4sBI", b"ABIG", 1, len(metadata_bytes))
+    container_data = header + metadata_bytes + payload
+    checksum = hashlib.sha256(container_data).digest()
+
+    with pytest.raises(ValueError, match="Payload size does not match metadata"):
+        parse_container(container_data + checksum)
+
+
+def test_build_rejects_negative_size():
+    metadata = {"filename": "test.txt", "size": -1, "format": "txt"}
+    with pytest.raises(ValueError, match="Invalid metadata file size"):
+        build_container(metadata, b"")
+
+
+def test_parser_rejects_non_utf8_metadata():
+    payload = b"test"
+    metadata_bytes = b"\xff\xfe\xfd"
+    header = struct.pack(">4sBI", b"ABIG", 1, len(metadata_bytes))
+    container_data = header + metadata_bytes + payload
+    checksum = hashlib.sha256(container_data).digest()
+
+    with pytest.raises(ValueError, match="Invalid container metadata"):
+        parse_container(container_data + checksum)

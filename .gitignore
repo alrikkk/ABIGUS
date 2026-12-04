@@ -2,6 +2,19 @@
 .DS_Store
 ._*
 
+# Python virtual environments and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+
 # Build and debug output
 *.dSYM/
 
