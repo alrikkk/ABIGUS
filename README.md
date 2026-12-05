@@ -10,7 +10,7 @@ You can also import a public GitHub repository directly as a ZIP archive, withou
 
 
 ## AI Use NOTE
-Fine tuning the UI and removing image bg's.
+Fine tuning the UI and removing background of images.
 
 ## How it works
 
