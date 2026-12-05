@@ -1,3 +1,6 @@
+<img width="1536" height="1024" alt="amongus" src="https://github.com/user-attachments/assets/04ea758a-993a-4508-b6a7-65b435055a16" />
+
+
 # ABIGUS
 Hai!!,
 ABIGUS is a file storage utility that lets you hide ordinary files inside formats you wouldn't normally use for storage. It can encode a file into a PNG image or WAV audio file and recover the original with its filename and contents intact.
