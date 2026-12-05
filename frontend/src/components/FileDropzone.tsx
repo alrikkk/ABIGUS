@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { formatBytes, getFileExtension } from "../utils/format";
+import { FileDocIcon } from "./Icons";
 
 interface FileDropzoneProps {
   id: string;
@@ -32,9 +33,9 @@ export function FileDropzone({
 
   return (
     <div
-      className={`dropzone${isDragging ? " dropzone--active" : ""}${
-        selectedFile ? " dropzone--filled" : ""
-      }${disabled ? " dropzone--disabled" : ""}`}
+      className={`xp-dropzone${isDragging ? " xp-dropzone--active" : ""}${
+        selectedFile ? " xp-dropzone--filled" : ""
+      }${disabled ? " xp-dropzone--disabled" : ""}`}
       onDragOver={(event) => {
         event.preventDefault();
         if (!disabled) {
@@ -65,30 +66,35 @@ export function FileDropzone({
       />
 
       {selectedFile ? (
-        <div className="dropzone__selected">
-          <div className="dropzone__meta">
-            <span className="tag tag--mono">{getFileExtension(selectedFile.name).toUpperCase()}</span>
-            <div>
-              <p className="dropzone__filename">{selectedFile.name}</p>
-              <p className="dropzone__submeta">
+        <div className="xp-dropzone__selected">
+          <div className="xp-dropzone__meta">
+            <FileDocIcon />
+            <div className="xp-dropzone__text">
+              <div className="xp-dropzone__name-row">
+                <p className="xp-dropzone__filename">{selectedFile.name}</p>
+                <span className="xp-ext-badge">
+                  {getFileExtension(selectedFile.name).toUpperCase()}
+                </span>
+              </div>
+              <p className="xp-dropzone__submeta">
                 {formatBytes(selectedFile.size)} ({selectedFile.size.toLocaleString()} bytes)
                 {selectedFile.type ? ` · ${selectedFile.type}` : ""}
               </p>
             </div>
           </div>
 
-          <div className="dropzone__actions">
+          <div className="xp-dropzone__actions">
             <button
               type="button"
-              className="btn btn--ghost"
+              className="xp-btn xp-btn--silver"
               disabled={disabled}
               onClick={() => inputRef.current?.click()}
             >
-              Replace
+              Replace...
             </button>
             <button
               type="button"
-              className="btn btn--ghost"
+              className="xp-btn xp-btn--silver"
               disabled={disabled}
               onClick={() => onSelectFile(null)}
             >
@@ -97,16 +103,17 @@ export function FileDropzone({
           </div>
         </div>
       ) : (
-        <div className="dropzone__empty">
-          <p className="dropzone__title">{label}</p>
-          <p className="dropzone__hint">{hint}</p>
+        <div className="xp-dropzone__empty">
+          <FileDocIcon />
+          <p className="xp-dropzone__title">{label}</p>
+          <p className="xp-dropzone__hint">{hint}</p>
           <button
             type="button"
-            className="btn btn--secondary"
+            className="xp-btn xp-btn--aqua"
             disabled={disabled}
             onClick={() => inputRef.current?.click()}
           >
-            Select File
+            Browse File...
           </button>
         </div>
       )}

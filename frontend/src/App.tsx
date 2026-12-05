@@ -6,6 +6,15 @@ import {
   fetchHealth,
 } from "./api/abigus";
 import { FileDropzone } from "./components/FileDropzone";
+import { SkyBackdrop } from "./components/SkyBackdrop";
+import {
+  AbigusAppIcon,
+  CheckCircleIcon,
+  DownloadIcon,
+  ErrorCircleIcon,
+  PngImageIcon,
+  WavAudioIcon,
+} from "./components/Icons";
 import type {
   CarrierInfo,
   CarrierName,
@@ -22,14 +31,14 @@ const FALLBACK_CARRIERS: CarrierInfo[] = [
     display_name: "PNG Image",
     extension: ".png",
     media_type: "image/png",
-    description: "Encodes container bytes as raw 24-bit RGB pixels inside a lossless PNG image.",
+    description: "24-bit RGB lossless pixel grid",
   },
   {
     name: "wav",
     display_name: "WAV Audio",
     extension: ".wav",
     media_type: "audio/wav",
-    description: "Encodes container bytes as 44.1 kHz mono 16-bit uncompressed PCM samples in a WAV file.",
+    description: "44.1 kHz mono 16-bit PCM stream",
   },
 ];
 
@@ -38,7 +47,6 @@ export function App() {
 
   // Backend status & capabilities
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
-  const [containerVersion, setContainerVersion] = useState<number>(1);
   const [carriers, setCarriers] = useState<CarrierInfo[]>(FALLBACK_CARRIERS);
   const [maxEncodeBytes, setMaxEncodeBytes] = useState<number>(25 * 1024 * 1024);
   const [maxDecodeBytes, setMaxDecodeBytes] = useState<number>(40 * 1024 * 1024);
@@ -69,7 +77,6 @@ export function App() {
         if (!active) return;
 
         setApiStatus(health.status === "ok" ? "online" : "offline");
-        setContainerVersion(health.container_version);
         if (carrierPayload.carriers.length > 0) {
           setCarriers(carrierPayload.carriers);
         }
@@ -87,7 +94,6 @@ export function App() {
     };
   }, []);
 
-  // Revoke object URLs when replaced or unmounted
   useEffect(() => {
     return () => {
       if (encodeResult) {
@@ -193,343 +199,323 @@ export function App() {
     encodeResult ? encodeResult.carrierSize - encodeResult.originalSize : 0;
 
   return (
-    <div className="page">
-      <header className="topbar">
-        <div className="topbar__inner">
-          <div className="brand">
-            <span className="brand__name">ABIGUS</span>
-            <span className="brand__spec">CONTAINER v{containerVersion} · SHA-256</span>
+    <div className="xp-desktop">
+      <SkyBackdrop />
+
+      <main className="xp-window" aria-label="ABIGUS File Carrier Utility">
+        <header className="xp-titlebar">
+          <div className="xp-titlebar__brand">
+            <AbigusAppIcon />
+            <h1 className="xp-titlebar__title">ABIGUS — Weird Storage Utility</h1>
           </div>
+        </header>
 
-          <div className="status-group">
-            <span className={`status-pill status-pill--${apiStatus}`}>
-              <span className="status-pill__dot" aria-hidden="true" />
-              {apiStatus === "online"
-                ? "API ONLINE"
-                : apiStatus === "offline"
-                  ? "API OFFLINE"
-                  : "CONNECTING"}
-            </span>
-            <span className="limit-label">LIMIT {formatBytes(maxEncodeBytes)}</span>
-          </div>
-        </div>
-      </header>
-
-      <main className="container">
-        <section className="intro">
-          <h1 className="intro__title">Byte-exact file storage inside unconventional carriers.</h1>
-          <p className="intro__subtitle">
-            Wrap any file in a checksummed ABIGUS binary container, store it inside a lossless PNG
-            image or 16-bit PCM WAV stream, and recover the exact original bytes later.
-          </p>
-        </section>
-
-        {apiStatus === "offline" && (
-          <div className="banner banner--error" role="alert">
-            Backend API is unreachable. Start FastAPI on port 8000 before encoding or decoding.
-          </div>
-        )}
-
-        <div className="mode-tabs" role="tablist" aria-label="ABIGUS workspace mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "encode"}
-            className={`mode-tab${mode === "encode" ? " mode-tab--active" : ""}`}
-            onClick={() => setMode("encode")}
-          >
-            <span className="mode-tab__index">01</span>
-            Encode into Carrier
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "decode"}
-            className={`mode-tab${mode === "decode" ? " mode-tab--active" : ""}`}
-            onClick={() => setMode("decode")}
-          >
-            <span className="mode-tab__index">02</span>
-            Recover from Carrier
-          </button>
-        </div>
-
-        {mode === "encode" ? (
-          <section className="panel" aria-label="Encode file into carrier">
-            <div className="panel__section">
-              <div className="section-head">
-                <span className="section-head__step">STEP 1</span>
-                <h2 className="section-head__title">Source File</h2>
-              </div>
-
-              <FileDropzone
-                id="encode-file-input"
-                label="Drop any file here to store it"
-                hint="PDF, ZIP, image, binary, or text. Original filename and bytes are preserved."
-                selectedFile={encodeFile}
-                disabled={encodeLoading}
-                onSelectFile={handleSelectEncodeFile}
-              />
+        <div className="xp-body">
+          {apiStatus === "offline" && (
+            <div className="xp-alert xp-alert--error" role="alert">
+              <ErrorCircleIcon />
+              <span>
+                Backend service is offline. Start FastAPI on port 8000 to encode or recover files.
+              </span>
             </div>
+          )}
 
-            <div className="panel__section">
-              <div className="section-head">
-                <span className="section-head__step">STEP 2</span>
-                <h2 className="section-head__title">Target Carrier</h2>
+          <div className="xp-tabs" role="tablist" aria-label="ABIGUS mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "encode"}
+              className={`xp-tab${mode === "encode" ? " xp-tab--active" : ""}`}
+              onClick={() => setMode("encode")}
+            >
+              Encode File
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "decode"}
+              className={`xp-tab${mode === "decode" ? " xp-tab--active" : ""}`}
+              onClick={() => setMode("decode")}
+            >
+              Recover File
+            </button>
+          </div>
+
+          {mode === "encode" ? (
+            <section className="xp-tabpane" aria-label="Encode file into carrier">
+              <fieldset className="xp-groupbox">
+                <legend className="xp-groupbox__legend">1. Choose a file to hide</legend>
+                <FileDropzone
+                  id="encode-file-input"
+                  label="Drag & drop any file here"
+                  hint="PDF, ZIP, image, document, or raw binary. Exact filename and bytes are preserved."
+                  selectedFile={encodeFile}
+                  disabled={encodeLoading}
+                  onSelectFile={handleSelectEncodeFile}
+                />
+              </fieldset>
+
+              <fieldset className="xp-groupbox">
+                <legend className="xp-groupbox__legend">2. Choose a carrier format</legend>
+                <div className="xp-carrier-grid" role="radiogroup" aria-label="Carrier format">
+                  {carriers.map((carrier) => {
+                    const isSelected = selectedCarrier === carrier.name;
+                    return (
+                      <button
+                        key={carrier.name}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        disabled={encodeLoading}
+                        className={`xp-carrier-card${
+                          isSelected ? " xp-carrier-card--selected" : ""
+                        }`}
+                        onClick={() => {
+                          setSelectedCarrier(carrier.name);
+                          setEncodeResult(null);
+                        }}
+                      >
+                        <div className="xp-carrier-card__icon">
+                          {carrier.name === "png" ? <PngImageIcon /> : <WavAudioIcon />}
+                        </div>
+                        <div className="xp-carrier-card__top">
+                          <span className="xp-carrier-card__name">{carrier.display_name}</span>
+                          <span className="xp-ext-badge">{carrier.extension}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <div className="xp-action-row">
+                <button
+                  type="button"
+                  className="xp-btn xp-btn--green"
+                  disabled={!canEncode}
+                  onClick={handleEncodeSubmit}
+                >
+                  {encodeLoading
+                    ? `Encoding to ${selectedCarrier.toUpperCase()}...`
+                    : `Encode to ${selectedCarrier.toUpperCase()}`}
+                </button>
+
+                {encodeLoading && (
+                  <div className="xp-progress" role="status" aria-label="Encoding in progress">
+                    <div className="xp-progress__bar" />
+                  </div>
+                )}
               </div>
 
-              <div className="carrier-grid" role="radiogroup" aria-label="Carrier format">
-                {carriers.map((carrier) => {
-                  const isSelected = selectedCarrier === carrier.name;
-                  return (
+              {encodeError && (
+                <div className="xp-alert xp-alert--error" role="alert">
+                  <ErrorCircleIcon />
+                  <span>{encodeError}</span>
+                </div>
+              )}
+
+              {encodeResult && (
+                <div className="xp-result" aria-live="polite">
+                  <div className="xp-result__header">
+                    <div className="xp-result__title-wrap">
+                      <CheckCircleIcon />
+                      <div>
+                        <span className="xp-result__kicker">Carrier Generated</span>
+                        <h2 className="xp-result__title">{encodeResult.downloadFilename}</h2>
+                      </div>
+                    </div>
+
+                    <div className="xp-result__actions">
+                      <button
+                        type="button"
+                        className="xp-btn xp-btn--green"
+                        onClick={() =>
+                          triggerDownload(encodeResult.blobUrl, encodeResult.downloadFilename)
+                        }
+                      >
+                        <DownloadIcon />
+                        Download {encodeResult.carrier.toUpperCase()}
+                      </button>
+                      <button
+                        type="button"
+                        className="xp-btn xp-btn--silver"
+                        onClick={() => handleSelectEncodeFile(null)}
+                      >
+                        New File
+                      </button>
+                    </div>
+                  </div>
+
+                  <dl className="xp-details">
+                    <div>
+                      <dt>Source File</dt>
+                      <dd>{encodeResult.originalFilename}</dd>
+                    </div>
+                    <div>
+                      <dt>Original Size</dt>
+                      <dd>
+                        {formatBytes(encodeResult.originalSize)} (
+                        {encodeResult.originalSize.toLocaleString()} B)
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Carrier Size</dt>
+                      <dd>
+                        {formatBytes(encodeResult.carrierSize)} (
+                        {encodeResult.carrierSize.toLocaleString()} B)
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Container Delta</dt>
+                      <dd>
+                        {overheadBytes >= 0 ? "+" : ""}
+                        {overheadBytes.toLocaleString()} B
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="xp-preview">
+                    <span className="xp-preview__label">Carrier Preview</span>
+                    {encodeResult.carrier === "png" ? (
+                      <img
+                        src={encodeResult.blobUrl}
+                        alt={`ABIGUS PNG carrier for ${encodeResult.originalFilename}`}
+                        className="xp-preview__image"
+                      />
+                    ) : (
+                      <audio
+                        controls
+                        src={encodeResult.blobUrl}
+                        className="xp-preview__audio"
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+          ) : (
+            <section className="xp-tabpane" aria-label="Recover file from carrier">
+              <fieldset className="xp-groupbox">
+                <legend className="xp-groupbox__legend">1. Choose an ABIGUS carrier file</legend>
+                <FileDropzone
+                  id="decode-file-input"
+                  label="Drag & drop a .png or .wav carrier here"
+                  hint="Carrier format and SHA-256 integrity checksum are verified before download."
+                  accept=".png,.wav,image/png,audio/wav"
+                  selectedFile={decodeFile}
+                  disabled={decodeLoading}
+                  onSelectFile={handleSelectDecodeFile}
+                />
+              </fieldset>
+
+              <fieldset className="xp-groupbox">
+                <legend className="xp-groupbox__legend">2. Carrier detection mode</legend>
+                <div className="xp-radio-row" role="radiogroup" aria-label="Carrier decoding mode">
+                  {[
+                    { value: "auto" as const, label: "Auto-detect (magic bytes)" },
+                    { value: "png" as const, label: "Require PNG" },
+                    { value: "wav" as const, label: "Require WAV" },
+                  ].map((option) => (
                     <button
-                      key={carrier.name}
+                      key={option.value}
                       type="button"
                       role="radio"
-                      aria-checked={isSelected}
-                      disabled={encodeLoading}
-                      className={`carrier-option${isSelected ? " carrier-option--selected" : ""}`}
-                      onClick={() => {
-                        setSelectedCarrier(carrier.name);
-                        setEncodeResult(null);
-                      }}
+                      aria-checked={decodeCarrierMode === option.value}
+                      disabled={decodeLoading}
+                      className={`xp-mode-pill${
+                        decodeCarrierMode === option.value ? " xp-mode-pill--selected" : ""
+                      }`}
+                      onClick={() => setDecodeCarrierMode(option.value)}
                     >
-                      <div className="carrier-option__header">
-                        <span className="carrier-option__title">{carrier.display_name}</span>
-                        <span className="tag tag--mono">{carrier.extension}</span>
+                      <span className="xp-mode-pill__dot" aria-hidden="true" />
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="xp-action-row">
+                <button
+                  type="button"
+                  className="xp-btn xp-btn--green"
+                  disabled={!canDecode}
+                  onClick={handleDecodeSubmit}
+                >
+                  {decodeLoading ? "Verifying & Recovering..." : "Verify & Recover File"}
+                </button>
+
+                {decodeLoading && (
+                  <div className="xp-progress" role="status" aria-label="Recovery in progress">
+                    <div className="xp-progress__bar" />
+                  </div>
+                )}
+              </div>
+
+              {decodeError && (
+                <div className="xp-alert xp-alert--error" role="alert">
+                  <ErrorCircleIcon />
+                  <span>{decodeError}</span>
+                </div>
+              )}
+
+              {decodeResult && (
+                <div className="xp-result" aria-live="polite">
+                  <div className="xp-result__header">
+                    <div className="xp-result__title-wrap">
+                      <CheckCircleIcon />
+                      <div>
+                        <span className="xp-result__kicker">SHA-256 Verified</span>
+                        <h2 className="xp-result__title">{decodeResult.recoveredFilename}</h2>
                       </div>
-                      <p className="carrier-option__desc">{carrier.description}</p>
-                      <span className="carrier-option__mime">{carrier.media_type}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+                    </div>
 
-            <div className="panel__actions">
-              <button
-                type="button"
-                className="btn btn--primary"
-                disabled={!canEncode}
-                onClick={handleEncodeSubmit}
-              >
-                {encodeLoading
-                  ? `Encoding into ${selectedCarrier.toUpperCase()}...`
-                  : `Encode to ${selectedCarrier.toUpperCase()}`}
-              </button>
-            </div>
-
-            {encodeError && (
-              <div className="banner banner--error" role="alert">
-                {encodeError}
-              </div>
-            )}
-
-            {encodeResult && (
-              <div className="result" aria-live="polite">
-                <div className="result__header">
-                  <div>
-                    <span className="badge badge--success">CARRIER READY</span>
-                    <h3 className="result__title">{encodeResult.downloadFilename}</h3>
+                    <div className="xp-result__actions">
+                      <button
+                        type="button"
+                        className="xp-btn xp-btn--green"
+                        onClick={() =>
+                          triggerDownload(decodeResult.blobUrl, decodeResult.recoveredFilename)
+                        }
+                      >
+                        <DownloadIcon />
+                        Download Original File
+                      </button>
+                      <button
+                        type="button"
+                        className="xp-btn xp-btn--silver"
+                        onClick={() => handleSelectDecodeFile(null)}
+                      >
+                        New Carrier
+                      </button>
+                    </div>
                   </div>
-                  <div className="result__actions">
-                    <button
-                      type="button"
-                      className="btn btn--primary"
-                      onClick={() =>
-                        triggerDownload(encodeResult.blobUrl, encodeResult.downloadFilename)
-                      }
-                    >
-                      Download {encodeResult.carrier.toUpperCase()}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn--ghost"
-                      onClick={() => handleSelectEncodeFile(null)}
-                    >
-                      Reset
-                    </button>
-                  </div>
+
+                  <dl className="xp-details">
+                    <div>
+                      <dt>Recovered Filename</dt>
+                      <dd>{decodeResult.recoveredFilename}</dd>
+                    </div>
+                    <div>
+                      <dt>Recovered Size</dt>
+                      <dd>
+                        {formatBytes(decodeResult.originalSize)} (
+                        {decodeResult.originalSize.toLocaleString()} B)
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Original Format</dt>
+                      <dd>{decodeResult.format.toUpperCase()}</dd>
+                    </div>
+                    <div>
+                      <dt>Carrier Decoded</dt>
+                      <dd>{decodeResult.carrier.toUpperCase()}</dd>
+                    </div>
+                  </dl>
                 </div>
-
-                <dl className="telemetry">
-                  <div className="telemetry__item">
-                    <dt>Source File</dt>
-                    <dd>{encodeResult.originalFilename}</dd>
-                  </div>
-                  <div className="telemetry__item">
-                    <dt>Original Size</dt>
-                    <dd>{formatBytes(encodeResult.originalSize)} ({encodeResult.originalSize.toLocaleString()} B)</dd>
-                  </div>
-                  <div className="telemetry__item">
-                    <dt>Carrier Size</dt>
-                    <dd>{formatBytes(encodeResult.carrierSize)} ({encodeResult.carrierSize.toLocaleString()} B)</dd>
-                  </div>
-                  <div className="telemetry__item">
-                    <dt>Framing Delta</dt>
-                    <dd>
-                      {overheadBytes >= 0 ? "+" : ""}
-                      {overheadBytes.toLocaleString()} B
-                    </dd>
-                  </div>
-                </dl>
-
-                <div className="preview">
-                  <span className="preview__label">Generated Carrier Artifact</span>
-                  {encodeResult.carrier === "png" ? (
-                    <img
-                      src={encodeResult.blobUrl}
-                      alt={`ABIGUS PNG carrier for ${encodeResult.originalFilename}`}
-                      className="preview__image"
-                    />
-                  ) : (
-                    <audio
-                      controls
-                      src={encodeResult.blobUrl}
-                      className="preview__audio"
-                    />
-                  )}
-                </div>
-              </div>
-            )}
-          </section>
-        ) : (
-          <section className="panel" aria-label="Recover file from carrier">
-            <div className="panel__section">
-              <div className="section-head">
-                <span className="section-head__step">STEP 1</span>
-                <h2 className="section-head__title">Carrier File</h2>
-              </div>
-
-              <FileDropzone
-                id="decode-file-input"
-                label="Drop an ABIGUS PNG or WAV carrier here"
-                hint="Carrier signature and SHA-256 container checksum are verified before recovery."
-                accept=".png,.wav,image/png,audio/wav"
-                selectedFile={decodeFile}
-                disabled={decodeLoading}
-                onSelectFile={handleSelectDecodeFile}
-              />
-            </div>
-
-            <div className="panel__section">
-              <div className="section-head">
-                <span className="section-head__step">STEP 2</span>
-                <h2 className="section-head__title">Carrier Inspection</h2>
-              </div>
-
-              <div className="decode-modes" role="radiogroup" aria-label="Carrier decoding mode">
-                {[
-                  { value: "auto" as const, label: "Auto-detect (magic bytes)" },
-                  { value: "png" as const, label: "Require PNG" },
-                  { value: "wav" as const, label: "Require WAV" },
-                ].map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={decodeCarrierMode === option.value}
-                    disabled={decodeLoading}
-                    className={`pill-option${
-                      decodeCarrierMode === option.value ? " pill-option--selected" : ""
-                    }`}
-                    onClick={() => setDecodeCarrierMode(option.value)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="panel__actions">
-              <button
-                type="button"
-                className="btn btn--primary"
-                disabled={!canDecode}
-                onClick={handleDecodeSubmit}
-              >
-                {decodeLoading ? "Verifying SHA-256 & Recovering..." : "Verify & Recover File"}
-              </button>
-            </div>
-
-            {decodeError && (
-              <div className="banner banner--error" role="alert">
-                {decodeError}
-              </div>
-            )}
-
-            {decodeResult && (
-              <div className="result" aria-live="polite">
-                <div className="result__header">
-                  <div>
-                    <span className="badge badge--success">SHA-256 VERIFIED</span>
-                    <h3 className="result__title">{decodeResult.recoveredFilename}</h3>
-                  </div>
-                  <div className="result__actions">
-                    <button
-                      type="button"
-                      className="btn btn--primary"
-                      onClick={() =>
-                        triggerDownload(decodeResult.blobUrl, decodeResult.recoveredFilename)
-                      }
-                    >
-                      Download Original File
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn--ghost"
-                      onClick={() => handleSelectDecodeFile(null)}
-                    >
-                      Reset
-                    </button>
-                  </div>
-                </div>
-
-                <dl className="telemetry">
-                  <div className="telemetry__item">
-                    <dt>Recovered Filename</dt>
-                    <dd>{decodeResult.recoveredFilename}</dd>
-                  </div>
-                  <div className="telemetry__item">
-                    <dt>Recovered Size</dt>
-                    <dd>{formatBytes(decodeResult.originalSize)} ({decodeResult.originalSize.toLocaleString()} B)</dd>
-                  </div>
-                  <div className="telemetry__item">
-                    <dt>Format</dt>
-                    <dd>{decodeResult.format.toUpperCase()}</dd>
-                  </div>
-                  <div className="telemetry__item">
-                    <dt>Carrier Decoded</dt>
-                    <dd>{decodeResult.carrier.toUpperCase()}</dd>
-                  </div>
-                </dl>
-              </div>
-            )}
-          </section>
-        )}
-
-        <footer className="specs">
-          <div className="spec-cell">
-            <span className="spec-cell__kicker">01 / CONTAINER</span>
-            <p className="spec-cell__text">
-              9-byte binary header (<code>ABIG</code> + version + metadata length), UTF-8 JSON
-              metadata, raw payload, and trailing 32-byte SHA-256 digest.
-            </p>
-          </div>
-          <div className="spec-cell">
-            <span className="spec-cell__kicker">02 / PNG ENGINE</span>
-            <p className="spec-cell__text">
-              8-byte big-endian length prefix packed into a 256 px wide 24-bit RGB lossless pixel
-              grid with zero-padded tail bytes stripped on decode.
-            </p>
-          </div>
-          <div className="spec-cell">
-            <span className="spec-cell__kicker">03 / WAV ENGINE</span>
-            <p className="spec-cell__text">
-              8-byte length prefix packed into 44.1 kHz mono 16-bit uncompressed PCM samples with
-              strict header validation on decode.
-            </p>
-          </div>
-        </footer>
+              )}
+            </section>
+          )}
+        </div>
       </main>
     </div>
   );
