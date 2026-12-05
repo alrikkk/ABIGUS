@@ -340,6 +340,14 @@ export function SkyBackdrop() {
           </div>
         );
       })}
+
+      <img
+        src="/dripgoku.png"
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="xp-backdrop-character"
+      />
     </div>
   );
 }

@@ -6,10 +6,10 @@ import {
   fetchHealth,
   importGithubRepoRequest,
 } from "./api/abigus";
+import { AmbientAudioControl } from "./components/AmbientAudioControl";
 import { FileDropzone } from "./components/FileDropzone";
 import { SkyBackdrop } from "./components/SkyBackdrop";
 import {
-  AbigusAppIcon,
   CheckCircleIcon,
   DownloadIcon,
   ErrorCircleIcon,
@@ -265,9 +265,15 @@ export function App() {
       <main className="xp-window" aria-label="ABIGUS File Carrier Utility">
         <header className="xp-titlebar">
           <div className="xp-titlebar__brand">
-            <AbigusAppIcon />
+            <img
+              src="/logo.png"
+              alt="ABIGUS logo"
+              className="xp-titlebar__logo"
+            />
             <h1 className="xp-titlebar__title">ABIGUS — Weird Storage Utility</h1>
           </div>
+
+          <AmbientAudioControl />
         </header>
 
         <div className="xp-body">

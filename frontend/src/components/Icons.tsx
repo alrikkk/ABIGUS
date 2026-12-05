@@ -1,22 +1,3 @@
-export function AbigusAppIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <defs>
-        <linearGradient id="abigusOrb" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#9be7ff" />
-          <stop offset="50%" stopColor="#2aa8f2" />
-          <stop offset="100%" stopColor="#0d66c2" />
-        </linearGradient>
-      </defs>
-      <rect x="2" y="2" width="20" height="20" rx="5" fill="url(#abigusOrb)" stroke="#ffffff" strokeWidth="1.2" />
-      <path d="M7 6.5h6.5L17 10v7.5H7z" fill="#ffffff" fillOpacity="0.92" />
-      <path d="M13.5 6.5V10H17" fill="#bfe8ff" />
-      <rect x="9" y="12" width="6" height="1.5" rx="0.5" fill="#1877d2" />
-      <rect x="9" y="14.5" width="4" height="1.5" rx="0.5" fill="#41b86a" />
-    </svg>
-  );
-}
-
 export function FileDocIcon() {
   return (
     <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
@@ -90,6 +71,44 @@ export function DownloadIcon() {
     <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
       <path d="M8 2v7.5m0 0L5 6.5m3 3l3-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M3 12.5h10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function SoundIcon({ active }: { active: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M2.5 6h2.7L8.8 3.2v9.6L5.2 10H2.5z"
+        fill="currentColor"
+        fillOpacity={active ? 0.95 : 0.75}
+      />
+      {active ? (
+        <>
+          <path
+            d="M11 5.6a3.2 3.2 0 0 1 0 4.8"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M13 3.9a5.6 5.6 0 0 1 0 8.2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </>
+      ) : (
+        <path
+          d="M11 6l3 4m0-4l-3 4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      )}
     </svg>
   );
 }
