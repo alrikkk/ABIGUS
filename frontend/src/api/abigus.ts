@@ -31,6 +31,32 @@ function decodeHeaderFilename(rawHeader: string | null, fallback: string): strin
   }
 }
 
+function hasControlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code < 32 || (code >= 0x7f && code <= 0x9f)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function sanitizeHeaderFilename(rawHeader: string | null, fallback: string): string {
+  const decoded = decodeHeaderFilename(rawHeader, fallback).trim();
+  if (
+    !decoded ||
+    decoded === "." ||
+    decoded === ".." ||
+    decoded.includes("/") ||
+    decoded.includes("\\") ||
+    hasControlChars(decoded) ||
+    /^[A-Za-z]:/.test(decoded)
+  ) {
+    return fallback;
+  }
+  return decoded;
+}
+
 export async function fetchHealth(): Promise<HealthResponse> {
   const response = await fetch(`${API_BASE}/api/health`);
   if (!response.ok) {
@@ -128,4 +154,29 @@ export async function decodeFileRequest(
     format: response.headers.get("X-Abigus-Format") ?? "bin",
     integrity: response.headers.get("X-Abigus-Integrity") ?? "sha256-verified",
   };
+}
+
+export async function importGithubRepoRequest(
+  repoUrl: string,
+  signal?: AbortSignal,
+): Promise<File> {
+  const response = await fetch(`${API_BASE}/api/import/github`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ url: repoUrl }),
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(await extractErrorMessage(response));
+  }
+
+  const blob = await response.blob();
+  const filename = sanitizeHeaderFilename(
+    response.headers.get("X-Abigus-Filename"),
+    "repository.zip",
+  );
+  return new File([blob], filename, { type: "application/zip" });
 }

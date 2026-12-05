@@ -5,11 +5,14 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote
 
+import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
+from pydantic import BaseModel
 
 from app.core.config import Settings, get_settings
 from app.core.container_format import VERSION, validate_filename
 from app.core.file_storage import recover_bytes_from_carrier, store_bytes_in_carrier
+from app.core.github_import import GitHubImportError, fetch_github_repo_zip
 from app.engines.registry import detect_carrier, get_carrier, list_carriers
 
 router = APIRouter(prefix="/api", tags=["abigus"])
@@ -19,6 +22,17 @@ UPLOAD_CHUNK_SIZE = 1024 * 1024  # 1 MiB
 
 class PayloadTooLargeError(Exception):
     """Raised when a streamed upload exceeds the configured byte limit."""
+
+
+class GitHubImportRequest(BaseModel):
+    """Request payload for importing a public GitHub repository archive."""
+
+    url: str
+
+
+def get_github_transport() -> httpx.AsyncBaseTransport | None:
+    """Dependency hook allowing tests to inject a mock HTTPX transport."""
+    return None
 
 
 async def _read_upload_bounded(upload: UploadFile, max_bytes: int) -> bytes:
@@ -197,3 +211,28 @@ async def decode_carrier(
         media_type="application/octet-stream",
         headers=headers,
     )
+
+
+@router.post("/import/github")
+async def import_github_repository(
+    payload: GitHubImportRequest,
+    settings: Annotated[Settings, Depends(get_settings)],
+    transport: Annotated[httpx.AsyncBaseTransport | None, Depends(get_github_transport)],
+) -> Response:
+    """Fetch a public GitHub repository's ZIP archive safely and return it unchanged."""
+    try:
+        archive_filename, archive_bytes = await fetch_github_repo_zip(
+            payload.url,
+            max_bytes=settings.max_encode_bytes,
+            timeout_seconds=settings.github_timeout_seconds,
+            transport=transport,
+        )
+    except GitHubImportError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+    headers = {
+        "Content-Disposition": _content_disposition(archive_filename),
+        "X-Abigus-Filename": quote(archive_filename, safe=""),
+        "X-Abigus-Original-Size": str(len(archive_bytes)),
+    }
+    return Response(content=archive_bytes, media_type="application/zip", headers=headers)

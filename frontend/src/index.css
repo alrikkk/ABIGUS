@@ -501,6 +501,63 @@ body {
   color: #165296;
 }
 
+/* GitHub public repository import row */
+.xp-github-import {
+  margin-top: 0.75rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--xp-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.xp-github-import__label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--xp-muted);
+}
+
+.xp-github-import__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.xp-input {
+  flex: 1;
+  min-width: 190px;
+  padding: 0.42rem 0.6rem;
+  border: 1px solid #7f9db9;
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--xp-ink);
+  font-family: var(--xp-ui);
+  font-size: 0.8rem;
+  box-shadow: inset 0 1px 2px rgba(20, 62, 110, 0.12);
+}
+
+.xp-input:focus {
+  outline: 2px solid #52a4f5;
+  outline-offset: 0;
+  border-color: #1f74d2;
+}
+
+.xp-input:disabled {
+  background: #f1f5f9;
+  color: var(--xp-muted);
+  cursor: not-allowed;
+}
+
+.xp-github-import__status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
+  color: var(--xp-muted);
+}
+
 /* Carrier selection cards */
 .xp-carrier-grid {
   display: grid;

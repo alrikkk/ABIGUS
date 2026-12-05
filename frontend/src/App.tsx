@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   decodeFileRequest,
   encodeFileRequest,
   fetchCarriers,
   fetchHealth,
+  importGithubRepoRequest,
 } from "./api/abigus";
 import { FileDropzone } from "./components/FileDropzone";
 import { SkyBackdrop } from "./components/SkyBackdrop";
@@ -58,6 +59,13 @@ export function App() {
   const [encodeError, setEncodeError] = useState<string | null>(null);
   const [encodeResult, setEncodeResult] = useState<EncodeResult | null>(null);
 
+  // GitHub repository import state
+  const [githubUrl, setGithubUrl] = useState("");
+  const [githubImporting, setGithubImporting] = useState(false);
+  const [githubError, setGithubError] = useState<string | null>(null);
+  const githubAbortRef = useRef<AbortController | null>(null);
+  const isMountedRef = useRef(true);
+
   // Decode state
   const [decodeFile, setDecodeFile] = useState<File | null>(null);
   const [decodeCarrierMode, setDecodeCarrierMode] = useState<CarrierName | "auto">("auto");
@@ -95,6 +103,14 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      githubAbortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
     return () => {
       if (encodeResult) {
         URL.revokeObjectURL(encodeResult.blobUrl);
@@ -113,6 +129,7 @@ export function App() {
   const handleSelectEncodeFile = (file: File | null) => {
     setEncodeResult(null);
     setEncodeError(null);
+    setGithubError(null);
     setEncodeFile(file);
 
     if (!file) return;
@@ -122,6 +139,48 @@ export function App() {
       setEncodeError(
         `Selected file (${formatBytes(file.size)}) exceeds the ${formatBytes(maxEncodeBytes)} upload limit.`,
       );
+    }
+  };
+
+  const handleImportGithub = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = githubUrl.trim();
+    if (!trimmed || githubImporting || encodeLoading) {
+      return;
+    }
+
+    const controller = new AbortController();
+    githubAbortRef.current = controller;
+
+    setGithubImporting(true);
+    setGithubError(null);
+    setEncodeError(null);
+    setEncodeResult(null);
+
+    try {
+      const importedFile = await importGithubRepoRequest(trimmed, controller.signal);
+      if (!isMountedRef.current || controller.signal.aborted) {
+        return;
+      }
+      handleSelectEncodeFile(importedFile);
+    } catch (error) {
+      if (
+        !isMountedRef.current ||
+        controller.signal.aborted ||
+        (error instanceof DOMException && error.name === "AbortError")
+      ) {
+        return;
+      }
+      setGithubError(
+        error instanceof Error ? error.message : "Failed to import GitHub repository.",
+      );
+    } finally {
+      if (githubAbortRef.current === controller) {
+        githubAbortRef.current = null;
+      }
+      if (isMountedRef.current) {
+        setGithubImporting(false);
+      }
     }
   };
 
@@ -144,7 +203,8 @@ export function App() {
     Boolean(encodeFile) &&
     encodeFile!.size > 0 &&
     encodeFile!.size <= maxEncodeBytes &&
-    !encodeLoading;
+    !encodeLoading &&
+    !githubImporting;
 
   const canDecode =
     Boolean(decodeFile) &&
@@ -250,9 +310,55 @@ export function App() {
                   label="Drag & drop any file here"
                   hint="PDF, ZIP, image, document, or raw binary. Exact filename and bytes are preserved."
                   selectedFile={encodeFile}
-                  disabled={encodeLoading}
+                  disabled={encodeLoading || githubImporting}
                   onSelectFile={handleSelectEncodeFile}
                 />
+
+                <form
+                  className="xp-github-import"
+                  noValidate
+                  aria-busy={githubImporting}
+                  onSubmit={handleImportGithub}
+                >
+                  <label className="xp-github-import__label" htmlFor="github-repo-url">
+                    Or import a public GitHub repository (.zip)
+                  </label>
+                  <div className="xp-github-import__row">
+                    <input
+                      id="github-repo-url"
+                      type="url"
+                      className="xp-input"
+                      placeholder="https://github.com/owner/repository"
+                      value={githubUrl}
+                      disabled={encodeLoading || githubImporting}
+                      onChange={(event) => {
+                        setGithubUrl(event.target.value);
+                        if (githubError) setGithubError(null);
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      className="xp-btn xp-btn--aqua"
+                      disabled={!githubUrl.trim() || encodeLoading || githubImporting}
+                    >
+                      {githubImporting ? "Importing..." : "Import ZIP"}
+                    </button>
+                  </div>
+                  {githubImporting && (
+                    <div className="xp-github-import__status" role="status" aria-live="polite">
+                      <div className="xp-progress" aria-hidden="true">
+                        <div className="xp-progress__bar" />
+                      </div>
+                      <span>Downloading repository ZIP from GitHub...</span>
+                    </div>
+                  )}
+                  {githubError && (
+                    <div className="xp-alert xp-alert--error" role="alert">
+                      <ErrorCircleIcon />
+                      <span>{githubError}</span>
+                    </div>
+                  )}
+                </form>
               </fieldset>
 
               <fieldset className="xp-groupbox">
@@ -266,7 +372,7 @@ export function App() {
                         type="button"
                         role="radio"
                         aria-checked={isSelected}
-                        disabled={encodeLoading}
+                        disabled={encodeLoading || githubImporting}
                         className={`xp-carrier-card${
                           isSelected ? " xp-carrier-card--selected" : ""
                         }`}
