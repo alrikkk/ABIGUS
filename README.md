@@ -5,6 +5,8 @@
 Hai!!,
 ABIGUS is a file storage utility that lets you hide ordinary files inside formats you wouldn't normally use for storage. It can encode a file into a PNG image or WAV audio file and recover the original with its filename and contents intact.
 
+If you any issues please mail me or open an issue. 🔥
+
 You can also import a public GitHub repository directly as a ZIP archive, without downloading it yourself first.
 
 **Live app:** [https://abigus.vercel.app](https://abigus.vercel.app)  
