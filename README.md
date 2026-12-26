@@ -13,10 +13,6 @@ You can also import a public GitHub repository directly as a ZIP archive, withou
 **Support:** [alrikkchishi@gmail.com](mailto:alrikkchishi@gmail.com)
 
 
-
-## AI Use NOTE
-Fine tuning the UI and removing background of images.
-
 ## How it works
 
 Before encoding, ABIGUS wraps the original file in a small container. This includes the file's metadata and a SHA-256 checksum, which is used to check the data during recovery.
