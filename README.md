@@ -3,7 +3,7 @@
 
 # ABIGUS
 Hai!!,
-ABIGUS is a file storage utility that lets you hide ordinary files inside formats you wouldn't normally use for storage. It can encode a file into a PNG image or WAV audio file and recover the original with its filename and contents intact.
+The ABIGUS is a file storage utility that lets you hide ordinary files inside formats you wouldn't normally use for storage. It can encode a file into a PNG image or WAV audio file and recover the original with its filename and contents intact.
 
 If you find any issues please mail me or open an issue. 🔥
 
@@ -20,12 +20,11 @@ Fine tuning the UI and removing background of images.
 ## How it works
 
 Before encoding, ABIGUS wraps the original file in a small container. This includes the file's metadata and a SHA-256 checksum, which is used to check the data during recovery.
-
 The container is then encoded into your chosen carrier format. When you upload that carrier for recovery, ABIGUS extracts the container, checks its integrity and returns the original file.
 
 The idea is simple: the carrier changes, but the original file stays intact.
 
-## Supported formats
+## Supported formats of files
 
 | Format | Description |
 | ------ | ----------- |
@@ -34,7 +33,7 @@ The idea is simple: the carrier changes, but the original file stays intact.
 
 Both formats support lossless recovery.
 
-## GitHub repository import
+## The GitHub repository import
 
 You can import a public GitHub repository directly into ABIGUS and use its ZIP archive as the input file.
 
@@ -98,15 +97,6 @@ The frontend will usually be available at `http://localhost:5173`.
 - **Image processing:** Pillow
 - **HTTP client:** HTTPX
 - **Testing:** Pytest
-
-
-## License
-
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
-
-## Support
-
-Found a bug or have a question? Feel free to reach out at [alrikkchishi@gmail.com](mailto:alrikkchishi@gmail.com).
 
 
 ## Preview - 
