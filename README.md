@@ -89,32 +89,7 @@ npm run dev
 
 The frontend will usually be available at `http://localhost:5173`.
 
-During development, Vite forwards `/api` requests to the local backend.
 
-## Configuration
-
-The backend supports these environment variables:
-
-| Variable | Default | Description |
-| -------- | ------- | ----------- |
-| `ABIGUS_MAX_ENCODE_BYTES` | 25 MiB | Maximum original file size accepted for encoding |
-| `ABIGUS_MAX_DECODE_BYTES` | 40 MiB | Maximum carrier upload size accepted for recovery |
-| `ABIGUS_GITHUB_TIMEOUT_SECONDS` | 20 | Timeout for GitHub archive requests |
-| `ABIGUS_CORS_ORIGINS` | Localhost origins | Comma-separated list of permitted frontend origins |
-
-For a deployed frontend, set `VITE_API_BASE_URL` to the backend API's base URL before building the frontend.
-
-## API endpoints
-
-| Method | Endpoint | Purpose |
-| ------ | -------- | ------- |
-| `GET` | `/api/health` | Check whether the backend is running |
-| `GET` | `/api/carriers` | List supported carrier formats and size limits |
-| `POST` | `/api/encode` | Encode an uploaded file into a carrier |
-| `POST` | `/api/decode` | Recover a file from a carrier |
-| `POST` | `/api/import/github` | Import a public GitHub repository as a ZIP archive |
-
-Interactive API documentation is available at `/docs` while the backend is running locally.
 
 ## Tech stack (what was used)
 
@@ -124,9 +99,6 @@ Interactive API documentation is available at `/docs` while the backend is runni
 - **HTTP client:** HTTPX
 - **Testing:** Pytest
 
-## File integrity
-
-ABIGUS uses SHA-256 checksums to detect accidental corruption in the stored container data. This is an integrity check, not encryption or authentication. Files are not encrypted.
 
 ## License
 
